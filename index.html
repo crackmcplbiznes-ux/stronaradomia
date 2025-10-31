@@ -1,0 +1,922 @@
+
+
+<!doctype html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Project Radom RP — Panel</title>
+    <meta name="description" content="Project Radom RP — serwer roleplay. Panel zgłoszeń, baza postaci, frakcje i zasady." />
+    <meta name="theme-color" content="#0b0b10">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%232563eb%22 rx=%2214%22/><text x=%2250%22 y=%2258%22 font-size=%2248%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Inter,Arial%22>PR</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root{
+            --bg:#070712;
+            --panel:#0e1116;
+            --muted:#9aa3b2;
+            --text:#e6eef8;
+            --accent:#2563eb;
+            --accent-2:#1e40af;
+            --glass: rgba(255,255,255,0.03);
+            --card-shadow: 0 10px 30px rgba(2,6,23,0.6);
+            --radius:12px;
+            --maxw:1180px;
+            --success:#16a34a;
+            --danger:#ef4444;
+            --fz-base:15px;
+            color:var(--muted);
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            font-size:var(--fz-base);
+        }
+        [data-theme="light"]{
+            --bg:#f5f7fb;
+            --panel:#fff;
+            --muted:#5b6b7a;
+            --text:#0b1220;
+            --glass: rgba(2,6,23,0.04);
+        }
+
+        *{box-sizing:border-box}
+        html,body{height:100%}
+        body{
+            margin:0;
+            background: linear-gradient(180deg,var(--bg) 0%, #030317 100%);
+            -webkit-font-smoothing:antialiased;
+            -moz-osx-font-smoothing:grayscale;
+            padding:24px;
+            display:flex;
+            justify-content:center;
+            color:var(--text);
+        }
+
+        .wrap{max-width:var(--maxw);width:100%}
+        header {
+            display:flex;
+            gap:18px;
+            align-items:center;
+            justify-content:space-between;
+            margin-bottom:18px;
+        }
+
+        .brand {
+            display:flex;
+            gap:14px;
+            align-items:center;
+            text-decoration:none;
+            color:inherit;
+        }
+        .logo {
+            width:56px;height:56px;border-radius:12px;
+            display:flex;align-items:center;justify-content:center;
+            background:linear-gradient(135deg,var(--accent),var(--accent-2));
+            color:white;font-weight:800;font-size:18px;
+            box-shadow:0 10px 30px rgba(37,99,235,0.12);
+            flex-shrink:0;
+        }
+        .brand h1{margin:0;font-size:18px;color:var(--text);line-height:1}
+        .brand small{display:block;color:var(--muted);font-size:13px}
+
+        nav.primary{
+            display:flex;
+            gap:8px;
+            align-items:center;
+            flex-wrap:wrap;
+        }
+        .tab-btn{
+            background:transparent;border:0;color:var(--muted);padding:8px 12px;border-radius:10px;font-weight:700;cursor:pointer;
+        }
+        .tab-btn[aria-selected="true"]{
+            color:var(--accent);
+            background:linear-gradient(90deg, rgba(37,99,235,0.08), rgba(30,64,175,0.05));
+            box-shadow:inset 0 0 0 1px rgba(255,255,255,0.02);
+        }
+
+        .tools{display:flex;gap:8px;align-items:center}
+        .btn{
+            display:inline-flex;gap:8px;align-items:center;justify-content:center;
+            padding:10px 14px;border-radius:10px;text-decoration:none;color:#071021;
+            background:var(--accent);font-weight:700;cursor:pointer;border:0;
+        }
+        .btn.alt{background:transparent;color:var(--accent);border:1px solid rgba(255,255,255,0.04);padding:8px 12px}
+        .btn.ghost{background:transparent;border:0;color:var(--muted)}
+        .small{padding:6px 10px;font-size:13px}
+
+        main{display:block}
+        .layout{display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start}
+        .card{
+            background:var(--panel);padding:18px;border-radius:var(--radius);
+            box-shadow:var(--card-shadow);
+            color:var(--text);
+        }
+
+        .hero{padding:28px;display:flex;gap:18px;align-items:center;border-radius:var(--radius);background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));}
+        .hero .left{flex:1}
+        .hero h2{margin:0 0 6px 0;font-size:26px}
+        .hero p{margin:0;color:var(--muted)}
+
+        .kpis{display:flex;gap:12px;margin-top:12px}
+        .kpi{flex:1;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:12px;border-radius:10px;text-align:center}
+        .kpi strong{display:block;font-size:18px;color:var(--text)}
+
+        .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+        input,textarea,select,button{font-family:inherit;font-size:14px}
+        /* Dodano style dla inputów w formularzu - były pominięte, a potrzebne do estetyki */
+        #apply input[type="text"], #apply textarea, #apply select, .controls input[type="search"] {
+            flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text);
+            width: 100%; /* Upewnienie się, że zajmują całą szerokość rodzica */
+            margin-top: 4px; /* Drobny odstęp od label/small */
+        }
+        .controls input[type="search"]{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)}
+        .row{display:flex;gap:10px}
+        .row > *{flex:1}
+
+        .list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+        .char{padding:12px;border-radius:10px;background:linear-gradient(180deg,#0f0f14,#07070a);display:flex;gap:12px;align-items:flex-start}
+        .avatar{width:64px;height:64px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex-shrink:0} /* Poprawka: height:64 -> height:64px, dodano flex-shrink */
+        .avatar-img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+
+        .meta h4{margin:0;color:#fff;font-size:16px}
+        .meta small{display:block;color:var(--muted);margin-bottom:6px}
+        .tags{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+        .tag{background:rgba(255,255,255,0.02);padding:6px 8px;border-radius:8px;color:var(--muted);font-weight:700;font-size:12px}
+        .actions{display:flex;gap:8px;margin-top:8px}
+        .actions button{padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--muted);cursor:pointer}
+
+        /* modal */
+        .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);z-index:60;padding:20px}
+        .modal.open{display:flex}
+        .dialog{width:min(860px,98%);max-height:86vh;overflow:auto}
+        .dialog h3{margin:0 0 8px 0}
+        .muted{color:var(--muted)}
+        hr{border:none;border-top:1px solid rgba(255,255,255,0.04);margin:12px 0}
+
+        /* responsive */
+        @media (max-width:980px){
+            .layout{grid-template-columns:1fr 340px}
+            .list{grid-template-columns:repeat(2,1fr)}
+        }
+        @media (max-width:720px){
+            header{flex-direction:column;align-items:flex-start;gap:12px}
+            nav.primary{width:100%;overflow:auto;padding-bottom:6px}
+            .layout{grid-template-columns:1fr}
+            .list{grid-template-columns:1fr}
+        }
+
+        /* focus outlines */
+        button:focus, a:focus, input:focus, select:focus, textarea:focus { outline:3px solid rgba(37,99,235,0.15); outline-offset:2px; }
+
+        /* subtle animation */
+        .fade-in { animation: fade .2s ease both; }
+        @keyframes fade { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+        footer{margin-top:18px;text-align:center;color:var(--muted);}
+    </style>
+</head>
+<body>
+    <div class="wrap" role="application" aria-live="polite">
+        <header>
+            <a class="brand" href="#top" aria-label="Project Radom RP">
+                <div class="logo" aria-hidden="true">PR</div>
+                <div>
+                    <h1>Project Radom RP</h1>
+                    <small>roleplay • stylizowany Radom</small>
+                </div>
+            </a>
+
+            <nav class="primary" aria-label="Główne menu">
+                <button class="tab-btn" data-tab="home" aria-selected="true">Strona</button>
+                <button class="tab-btn" data-tab="news" aria-selected="false">Aktualności</button>
+                <button class="tab-btn" data-tab="events" aria-selected="false">Eventy</button>
+                <button class="tab-btn" data-tab="frakcje" aria-selected="false">Frakcje</button>
+                <button class="tab-btn" data-tab="characters" aria-selected="false">Baza postaci</button>
+                <button class="tab-btn" data-tab="apply" aria-selected="false">Zgłoszenie</button>
+                <button class="tab-btn" data-tab="staff" aria-selected="false">Personel</button>
+                <button class="tab-btn" data-tab="rules" aria-selected="false">Regulamin</button>
+            </nav>
+
+            <div class="tools" role="toolbar" aria-label="Narzędzia">
+                <button id="themeBtn" class="btn alt small" title="Przełącz motyw">Motyw</button>
+                <button id="shortcutsBtn" class="btn alt small" title="Skróty klawiaturowe">Skróty</button>
+            </div>
+        </header>
+
+        <main>
+            <div class="layout">
+                <section aria-labelledby="homeTitle">
+                    <h2 id="homeTitle" style="display:none">Widok główny</h2>
+
+                    <div id="tab-home" class="card fade-in" style="margin-bottom:12px" aria-labelledby="hero-title">
+                        <div class="hero" role="region" aria-label="Wprowadzenie">
+                            <div class="left">
+                                <h2 id="hero-title">Wejdź w świat — graj jako postać</h2>
+                                <p class="muted">Immersyjny serwer RP, z wydarzeniami prowadzonymi przez MG, frakcjami i mechanikami wspierającymi fabułę.</p>
+
+                                <div class="kpis" aria-hidden="true">
+                                    <div class="kpi"><small class="muted">Gracze</small><strong>60</strong></div>
+                                    <div class="kpi"><small class="muted">Online</small><strong>60</strong></div>
+                                    <div class="kpi"><small class="muted">Sezon</small><strong>2</strong></div>
+                                </div>
+
+                                <div style="margin-top:12px;display:flex;gap:10px">
+                                    <button class="btn" data-tab-open="apply">Zgłoś postać</button>
+                                    <button class="btn alt" data-tab-open="characters">Baza postaci</button>
+                                </div>
+                                <small class="muted" style="display:block;margin-top:10px">Skróty: n — nowe zgłoszenie, / — wyszukaj</small>
+                            </div>
+                            <div style="width:220px;flex-shrink:0;">
+                                <div style="background:linear-gradient(180deg,#061026,#02101a);padding:12px;border-radius:10px;text-align:center">
+                                    <div style="font-size:12px;color:var(--muted)">Status serwera</div>
+                                    <div style="margin-top:8px;font-weight:800;color:var(--accent)" id="srvStatusBig">Online</div>
+                                    <div style="height:8px;margin-top:10px;border-radius:6px;background:rgba(37,99,235,0.2)" id="srvStatus"></div> </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="tab-news" class="card" style="display:none" aria-labelledby="newsTitle">
+                        <div style="display:flex;justify-content:space-between;align-items:center">
+                            <h3 style="margin:0" id="newsTitle">Aktualności</h3>
+                            <div class="muted">Sortuj: <select id="newsSort" aria-label="Sortuj aktualności"><option value="new">Najnowsze</option><option value="old">Najstarsze</option></select></div>
+                        </div>
+                        <div id="newsList" style="margin-top:12px"></div>
+                    </div>
+
+                    <div id="tab-events" class="card" style="display:none" aria-labelledby="eventsTitle">
+                        <h3 style="margin:0" id="eventsTitle">Nadchodzące eventy</h3>
+                        <div id="eventsList" style="margin-top:10px"></div>
+                    </div>
+
+                    <div id="tab-frakcje" class="card" style="display:none" aria-labelledby="factionsTitle">
+                        <h3 style="margin:0" id="factionsTitle">Frakcje</h3>
+                        <div id="factionsList" style="margin-top:10px"></div>
+                    </div>
+
+                    <div id="tab-characters" class="card" style="display:none" aria-labelledby="charTitle">
+                        <div style="display:flex;justify-content:space-between;align-items:center">
+                            <div>
+                                <strong id="charTitle">Baza postaci</strong>
+                                <div class="muted">Przeglądaj zgłoszenia</div>
+                            </div>
+                            <div style="display:flex;gap:8px;align-items:center">
+                                <button class="btn alt small" id="exportBtn">Eksport JSON</button>
+                                <button class="btn alt small" id="exportCsv">Eksport CSV</button>
+                                <input id="importFile" type="file" accept="application/json" style="display:none">
+                                <button class="btn alt small" id="importBtn">Import</button>
+                            </div>
+                        </div>
+
+                        <div class="controls" style="margin-top:12px">
+                            <input id="search" type="search" placeholder="Szukaj po imieniu, OOC, frakcji" aria-label="Szukaj zgłoszeń">
+                            <select id="filterFaction" aria-label="Filtr frakcji">
+                                <option value="">Wszystkie frakcje</option>
+                                <option>Policja / Służby</option>
+                                <option>Przedsiębiorcy / Usługi</option>
+                                <option>Organizacje społeczne</option>
+                                <option>Brak preferencji</option>
+                            </select>
+                            <select id="sortBy" aria-label="Sortuj">
+                                <option value="new">Najnowsze</option>
+                                <option value="old">Najstarsze</option>
+                                <option value="name">Nazwa</option>
+                            </select>
+                            <button class="btn alt small" id="clearDB">Wyczyść</button>
+                        </div>
+
+                        <div id="list" class="list" style="margin-top:12px" aria-live="polite"></div>
+                        <div id="pager" style="display:flex;justify-content:center;margin-top:10px;gap:8px"></div>
+                        <small class="muted" style="display:block;margin-top:10px">Zgłoszenia przechowywane lokalnie (localStorage). Eksport/Import dostępny.</small>
+                    </div>
+
+                    <div id="tab-apply" class="card" style="display:none" aria-labelledby="applyTitle">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                            <div>
+                                <strong id="applyTitle">Zgłoszenie postaci</strong>
+                                <div class="muted">Wypełnij formularz IC i OOC</div>
+                            </div>
+                            <div class="pill" style="padding:6px 10px;border-radius:999px;background:rgba(37,99,235,0.08);color:var(--accent);font-weight:700">RP</div>
+                        </div>
+
+                        <form id="apply" aria-label="Formularz zgłoszeniowy" novalidate>
+                            <div style="display:grid;grid-template-columns:1fr 240px;gap:10px">
+                                <div>
+                                    <label for="char_name" class="muted" style="font-weight:600">Imię postaci (IC)</label>
+                                    <input id="char_name" name="char_name" type="text" placeholder="Imię postaci (IC)" required>
+                                </div>
+                                <div>
+                                    <label for="avatarFile" class="muted" style="font-weight:600">Avatar (opcjonalnie)</label>
+                                    <input id="avatarFile" type="file" accept="image/*" aria-label="Avatar postaci">
+                                </div>
+                            </div>
+
+                            <div class="row" style="margin-top:8px">
+                                <div>
+                                    <small class="muted">Wiek (IC)</small>
+                                    <input name="age" type="text" placeholder="Wiek (IC)" required>
+                                </div>
+                                <div>
+                                    <small class="muted">Płeć (IC)</small>
+                                    <input name="gender" type="text" placeholder="Płeć (IC)" required>
+                                </div>
+                            </div>
+
+                            <label style="display:block;margin-top:8px">
+                                <small class="muted">Krótka historia postaci / motywacja (IC)</small>
+                                <textarea name="backstory" rows="4" placeholder="Historia postaci" required></textarea>
+                            </label>
+
+                            <label style="display:block;margin-top:8px">
+                                <small class="muted">Preferowana frakcja</small>
+                                <select name="faction" required>
+                                    <option value="">Wybierz frakcję</option>
+                                    <option>Policja / Służby</option>
+                                    <option>Przedsiębiorcy / Usługi</option>
+                                    <option>Organizacje społeczne</option>
+                                    <option>Brak preferencji</option>
+                                </select>
+                            </label>
+
+                            <div class="row" style="margin-top:8px">
+                                <div>
+                                    <small class="muted">Nick / Imię (OOC)</small>
+                                    <input name="ooc_name" type="text" placeholder="Nick / Imię (OOC)" required>
+                                </div>
+                                <div>
+                                    <small class="muted">Discord (tag) / kontakt</small>
+                                    <input name="discord" type="text" placeholder="Discord (tag) / kontakt" required>
+                                </div>
+                            </div>
+
+                            <label style="display:block;margin-top:8px">
+                                <small class="muted">Doświadczenie RP i styl gry (krótko)</small>
+                                <textarea name="experience" rows="3" placeholder="Doświadczenie" required></textarea>
+                            </label>
+
+                            <label for="rules_ok" style="display:flex;gap:8px;align-items:center;margin-top:10px">
+                                <input id="rules_ok" type="checkbox" name="rules_ok" required>
+                                <small class="muted">Zapoznałem się z regulaminem i będę grać zgodnie z zasadami</small>
+                            </label>
+
+                            <div style="display:flex;gap:8px;margin-top:12px">
+                                <button class="btn" type="submit">Wyślij zgłoszenie</button>
+                                <button type="button" class="btn alt" id="previewBtn">Podgląd</button>
+                                <button type="reset" class="btn ghost">Wyczyść</button>
+                            </div>
+                            <small id="status" class="muted" style="display:block;margin-top:8px" aria-live="polite"></small>
+                        </form>
+                    </div>
+
+                    <div id="tab-staff" class="card" style="display:none" aria-labelledby="staffTitle">
+                        <h3 id="staffTitle">Personel / MG</h3>
+                        <div id="staffList" style="margin-top:10px"></div>
+                    </div>
+
+                    <div id="tab-rules" class="card" style="display:none" aria-labelledby="rulesTitle">
+                        <h3 id="rulesTitle">Regulamin RP — najważniejsze zasady</h3>
+                        <ul style="margin:0;padding-left:18px" class="muted">
+                            <li>Graj zgodnie z zasadami RP — brak metagamingu i powergamingu.</li>
+                            <li>Szanuj innych graczy i decyzje MG.</li>
+                            <li>Dbaj o spójną logikę postaci i świata.</li>
+                            <li>Przestrzegaj zasad bezpieczeństwa serwera i regulaminu Discord.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <aside style="position:relative">
+                    <div class="card">
+                        <strong>Szybkie informacje</strong>
+                        <div class="muted" style="margin-top:8px">Profile Ogólne</div>
+                        <div style="margin-top:10px;display:flex;flex-direction:column;gap:4px">
+                            <p style="margin:0">Roblox ID: <strong style="font-weight:800;color:var(--accent)">9489530297</strong></p>
+                            <p style="margin:0">Discord: <a href="https://discord.gg/DnyBZRsZrc" target="_blank" style="color:var(--accent);text-decoration:none">discord.gg/DnyBZRsZrc</a></p>
+                        </div>
+                        <hr>
+                        <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+                            <button class="btn alt" data-tab-open="apply">Zgłoś postać</button>
+                            <button class="btn alt" data-tab-open="characters">Baza postaci</button>
+                            <button class="btn alt" data-tab-open="events">Eventy</button>
+                            <button class="btn alt" data-tab-open="news">Aktualności</button>
+                            <button class="btn alt" data-tab-open="frakcje">Frakcje</button>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-top:12px">
+                        <strong>Kontakt do personelu</strong>
+                        <div class="muted" style="margin-top:8px">Szybki kontakt</div>
+                        <div id="staffListSmall" style="margin-top:10px"></div>
+                    </div>
+                </aside>
+            </div>
+        </main>
+
+        <footer>
+            © Project Radom RP — demo panel lokalny
+        </footer>
+    </div>
+
+    <div id="modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="dialog card" role="document">
+            <button id="closeModal" style="float:right;border:0;background:transparent;color:var(--muted);cursor:pointer" aria-label="Zamknij">✕</button>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <div id="toastArea" aria-live="assertive" aria-atomic="true" style="position:fixed;right:18px;bottom:18px;z-index:80;display:flex;flex-direction:column;gap:8px"></div>
+
+    <script>
+    (function(){
+        const qs = s => document.querySelector(s);
+        const qsa = s => Array.from(document.querySelectorAll(s));
+        const STORAGE_KEY = 'prrp_characters_v2';
+        const PAGE_SIZE = 8;
+
+        // demo content
+        const NEWS = [
+            {id:'n1', title:'Start sezonu 2', date:'2025-11-01', body:'Nowe frakcje i system reputacji.'},
+            {id:'n2', title:'Poprawki serwera', date:'2025-10-20', body:'Stabilność i drobne zmiany mechanik.'}
+        ];
+        const EVENTS = [
+            {id:'e1', title:'Konkurs Na BMW E36', date:'2025-11-1 13:30', desc:'Wydarzenie Na Discord.'},
+            {id:'e2', title:'Aktualizacja Zimowa', date:'2025-11-1 16:00', desc:'Zmiany Mapy Na Zimową!'}
+        ];
+        const STAFF = [
+            {id:'s1', name:'rajderek_xz', role:'Główny MG'},
+            {id:'s2', name:'siemks_11086', role:'Moderator / MG'}
+        ];
+        const FACTIONS = [
+            {id:'f1', name:'Policja / Służby', summary:'Egzekwowanie prawa, patrole, interwencje. Wymagane doświadczenie RP.'},
+            {id:'f2', name:'Przedsiębiorcy / Usługi', summary:'Sklepy, warsztaty, transport — działalność gospodarcza i handel.'},
+            {id:'f3', name:'Organizacje społeczne', summary:'NGO, grupy obywatelskie i społeczności lokalne.'}
+        ];
+
+        // ui
+        const tabBtns = qsa('.tab-btn');
+        const tabs = ['home','news','events','frakcje','characters','apply','staff','rules'];
+        const menuOpeners = qsa('[data-tab-open]');
+        const modal = qs('#modal');
+        const modalContent = qs('#modalContent');
+        const closeModal = qs('#closeModal');
+        const listEl = qs('#list');
+        const searchInput = qs('#search');
+        const filterFaction = qs('#filterFaction');
+        const exportBtn = qs('#exportBtn');
+        const exportCsv = qs('#exportCsv');
+        const importBtn = qs('#importBtn');
+        const importFile = qs('#importFile');
+        const clearDB = qs('#clearDB');
+        const avatarFile = qs('#avatarFile');
+        const toastArea = qs('#toastArea');
+        const themeBtn = qs('#themeBtn');
+        const shortcutsBtn = qs('#shortcutsBtn');
+        const pager = qs('#pager');
+        const sortBy = qs('#sortBy');
+        const newsSort = qs('#newsSort'); // Dodano, aby sortowanie wiadomości działało
+        const applyForm = qs('#apply');
+        const previewBtn = qs('#previewBtn');
+
+        // state
+        let currentPage = 1;
+
+        // helpers
+        function uid(){ return 'id-'+Math.random().toString(36).slice(2,9); }
+        function showToast(text, opts = {}) {
+            const d = document.createElement('div');
+            d.className = 'toast fade-in';
+            d.style.cssText = 'background:var(--panel);color:var(--text);padding:10px 14px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,0.6);display:flex;gap:8px;align-items:center;border:1px solid rgba(255,255,255,0.04)';
+            d.textContent = text;
+            if(opts.action){
+                const b = document.createElement('button');
+                b.className = 'btn small';
+                b.textContent = opts.action.label || 'Akcja';
+                b.addEventListener('click', ()=>{ opts.action.cb(); d.remove(); });
+                d.appendChild(b);
+            }
+            toastArea.prepend(d);
+            setTimeout(()=> {
+                d.classList.remove('fade-in');
+                d.style.animation = 'fade-out .3s ease forwards';
+                setTimeout(()=> d.remove(), 300);
+            }, opts.timeout || 4500);
+
+            if(!qs('style#toast-animation')){
+                const style = document.createElement('style');
+                style.id = 'toast-animation';
+                style.textContent = `@keyframes fade-out { from{opacity:1;transform:none} to{opacity:0;transform:translateY(6px)} }`;
+                document.head.appendChild(style);
+            }
+        }
+        function escapeHtml(s){ return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+        function truncate(s, n){ return s && s.length>n ? s.slice(0,n)+'…' : s || ''; }
+
+        // storage
+        function loadDB(){
+            try{
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if(!raw){
+                    const demo = [
+                        {id: uid(), char_name: 'Marek Kowalski', avatar:null, age:'32', gender:'M', backstory:'Były kierowca, teraz przedsiębiorca.', faction:'Przedsiębiorcy / Usługi', ooc_name:'Marek', discord:'Marek#1234', experience:'średnie', created: new Date().toISOString()},
+                        {id: uid(), char_name: 'Anna Zielińska', avatar:null, age:'27', gender:'K', backstory:'Freelancer, lubi konflikty.', faction:'Organizacje społeczne', ooc_name:'Anka', discord:'Anka#5678', experience:'duże', created: new Date().toISOString()}
+                    ];
+                    saveDB(demo);
+                    return demo;
+                }
+                return (raw ? JSON.parse(raw) : []).map(item => ({...item, avatar: item.avatar || null}));
+            }catch(e){ return []; }
+        }
+        function saveDB(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+        
+        // Zmiana motywu (Theme)
+        function toggleTheme(){
+            const isLight = document.documentElement.dataset.theme === 'light';
+            document.documentElement.dataset.theme = isLight ? 'dark' : 'light';
+            localStorage.setItem('prrp_theme', isLight ? 'dark' : 'light');
+            themeBtn.textContent = isLight ? 'Jasny' : 'Ciemny';
+        }
+        themeBtn?.addEventListener('click', toggleTheme);
+        const savedTheme = localStorage.getItem('prrp_theme') || 'dark';
+        document.documentElement.dataset.theme = savedTheme;
+        themeBtn.textContent = savedTheme === 'light' ? 'Jasny' : 'Ciemny';
+
+        // render helpers
+        function renderCharacterItem(char){
+            const tags = [char.age+' lat', char.gender].filter(Boolean);
+            if(char.faction && char.faction !== 'Brak preferencji') tags.push(char.faction);
+            const tagsHtml = tags.map(t => `<div class="tag">${escapeHtml(t)}</div>`).join('');
+            const initial = (char.char_name||'').slice(0,2).toUpperCase();
+            const date = new Date(char.created).toLocaleDateString('pl-PL', {day: 'numeric', month: 'short', year: 'numeric'});
+
+            return `
+                <div class="char fade-in" data-id="${char.id}">
+                    ${char.avatar ? `<img src="${char.avatar}" class="avatar-img" alt="Avatar postaci ${escapeHtml(char.char_name)}" />` : `<div class="avatar" aria-hidden="true">${initial}</div>`}
+                    <div class="meta" style="flex:1">
+                        <h4>${escapeHtml(char.char_name)} <small>(${escapeHtml(char.ooc_name)})</small></h4>
+                        <small>Zgłoszenie: ${date}</small>
+                        <div class="tags">${tagsHtml}</div>
+                        <div class="actions">
+                            <button class="btn ghost small" data-id="${char.id}" data-action="view">Podgląd</button>
+                            <button class="btn ghost small" data-id="${char.id}" data-action="delete" style="color:var(--danger)">Usuń</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        function renderPreviewHtml(char, includeOoc=true, includeActions=false){
+            const tags = [char.age+' lat', char.gender].filter(Boolean);
+            if(char.faction && char.faction !== 'Brak preferencji') tags.push(char.faction);
+            const tagsHtml = tags.map(t => `<div class="tag">${escapeHtml(t)}</div>`).join('');
+            const date = char.created ? new Date(char.created).toLocaleString('pl-PL') : 'Nie zapisano';
+
+            return `
+                ${char.avatar ? `<img src="${char.avatar}" class="avatar-img" style="width:80px;height:80px;border-radius:8px;float:right;margin-left:12px" alt="Avatar">` : ''}
+                <h3>${escapeHtml(char.char_name || 'Podgląd')}</h3>
+                <small class="muted">Zgłoszono: ${date}</small>
+                <hr>
+
+                <h4 style="margin-bottom:8px">Informacje IC</h4>
+                <p class="muted" style="margin:0 0 12px 0">${tagsHtml}</p>
+
+                <p><strong>Frakcja:</strong> ${escapeHtml(char.faction || 'Brak')}</p>
+                <p><strong>Historia/Motywacja:</strong></p>
+                <blockquote style="border-left:3px solid var(--accent);padding-left:10px;margin:0 0 12px 0;">${escapeHtml(char.backstory || '')}</blockquote>
+
+                ${includeOoc ? `
+                    <hr>
+                    <h4 style="margin-bottom:8px">Informacje OOC</h4>
+                    <p><strong>Gracz (OOC):</strong> ${escapeHtml(char.ooc_name || '')}</p>
+                    <p><strong>Discord:</strong> ${escapeHtml(char.discord || '')}</p>
+                    <p><strong>Doświadczenie RP:</strong></p>
+                    <blockquote style="border-left:3px solid var(--muted);padding-left:10px;margin:0;">${escapeHtml(char.experience || '')}</blockquote>
+                ` : ''}
+
+                ${includeActions ? `
+                    <hr>
+                    <div style="text-align:right">
+                        <button class="btn alt" data-action="delete" data-id="${char.id}">Usuń zgłoszenie</button>
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        // Modal controls
+        function openModal(html){
+            modalContent.innerHTML = html || '';
+            modal.classList.add('open');
+            modal.setAttribute('aria-hidden','false');
+            // delegate delete action inside modal if exists
+            modalContent.querySelectorAll('[data-action="delete"]').forEach(btn=>{
+                btn.addEventListener('click', (e)=>{
+                    const id = btn.dataset.id;
+                    if(id) deleteCharacter(id);
+                    closeModalFn();
+                });
+            });
+        }
+        function closeModalFn(){
+            modal.classList.remove('open');
+            modal.setAttribute('aria-hidden','true');
+            modalContent.innerHTML = '';
+        }
+        closeModal?.addEventListener('click', closeModalFn);
+        modal?.addEventListener('click', (e)=>{ if(e.target === modal) closeModalFn(); });
+
+        // Tab switching
+        function showTab(name){
+            tabs.forEach(t=>{
+                const el = qs('#tab-'+t);
+                if(el) el.style.display = (t === name ? '' : 'none');
+            });
+            tabBtns.forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
+        }
+        tabBtns.forEach(b => b.addEventListener('click', ()=> showTab(b.dataset.tab)));
+        menuOpeners.forEach(b => b.addEventListener('click', ()=>{
+            const target = b.dataset.tabOpen;
+            const prefill = b.dataset.prefill;
+            showTab(target);
+            if(prefill){
+                setTimeout(()=> {
+                    const sel = qs('#apply select[name="faction"]');
+                    if(sel) sel.value = prefill;
+                }, 60);
+            }
+        }));
+
+        // List rendering and pagination
+        function renderPaging(total, current, size){
+            const totalPages = Math.ceil(total/size);
+            pager.innerHTML = '';
+            if(totalPages <= 1) return;
+
+            const makePageBtn = (page, text, disabled=false) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn alt small';
+                btn.textContent = text || page;
+                btn.disabled = disabled;
+                if(!disabled) btn.addEventListener('click', ()=>{ currentPage = page; renderList(); });
+                if(page === current) btn.style.background = 'var(--accent)';
+                return btn;
+            };
+
+            if(current > 1) pager.appendChild(makePageBtn(current-1, '« Poprzednia'));
+            
+            let start = Math.max(1, current - 2);
+            let end = Math.min(totalPages, current + 2);
+
+            if(current > 3 && totalPages > 5) {
+                pager.appendChild(makePageBtn(1, '1'));
+                if(current > 4) {
+                    const dots = document.createElement('span'); dots.textContent = '...'; dots.className = 'muted';
+                    pager.appendChild(dots);
+                }
+            }
+
+            for(let i = start; i <= end; i++){
+                pager.appendChild(makePageBtn(i, i, i===current));
+            }
+            
+            if(current < totalPages - 2 && totalPages > 5){
+                const dots = document.createElement('span'); dots.textContent = '...'; dots.className = 'muted';
+                pager.appendChild(dots);
+                pager.appendChild(makePageBtn(totalPages, totalPages));
+            }
+
+            if(current < totalPages) pager.appendChild(makePageBtn(current+1, 'Następna »'));
+        }
+
+        function renderList(){
+            const db = loadDB();
+            let arr = db.slice();
+
+            const q = (searchInput?.value || '').toLowerCase().trim();
+            if(q) {
+                arr = arr.filter(c => ((c.char_name||'').toLowerCase().includes(q) || (c.ooc_name||'').toLowerCase().includes(q) || (c.faction||'').toLowerCase().includes(q)));
+            }
+            const faction = filterFaction?.value || '';
+            if(faction) arr = arr.filter(c => (c.faction || '') === faction);
+
+            const sort = sortBy?.value;
+            if(sort === 'name') arr.sort((a,b)=> (a.char_name||'').localeCompare(b.char_name||''));
+            else if(sort === 'old') arr.sort((a,b)=> new Date(a.created) - new Date(b.created));
+            else arr.sort((a,b)=> new Date(b.created) - new Date(a.created));
+
+            const total = arr.length;
+            const maxPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+            if(currentPage > maxPages) currentPage = 1;
+
+            const startIndex = (currentPage - 1) * PAGE_SIZE;
+            const endIndex = startIndex + PAGE_SIZE;
+            const pageItems = arr.slice(startIndex, endIndex);
+
+            listEl.innerHTML = pageItems.length > 0 ? pageItems.map(renderCharacterItem).join('') : '<p class="muted">Brak zgłoszeń spełniających kryteria.</p>';
+            renderPaging(total, currentPage, PAGE_SIZE);
+        }
+
+        // Action handlers for list (delegated above remain valid)
+        listEl?.addEventListener('click', e => {
+            const btn = e.target.closest('button');
+            if(!btn) return;
+            const id = btn.dataset.id;
+            const action = btn.dataset.action;
+            const db = loadDB();
+            const char = db.find(c => c.id === id);
+
+            if(action === 'view'){
+                if(!char) return showToast('Błąd: Nie znaleziono zgłoszenia.');
+                openModal(renderPreviewHtml(char, true, true));
+            } else if(action === 'delete'){
+                if(confirm('Usuń zgłoszenie?')) deleteCharacter(id);
+            }
+        });
+
+        function deleteCharacter(id){
+            let db = loadDB().filter(c => c.id !== id);
+            saveDB(db);
+            showToast('Zgłoszenie usunięte. Baza przeładowana.');
+            renderList();
+        }
+
+        searchInput?.addEventListener('input', () => { currentPage = 1; renderList(); });
+        filterFaction?.addEventListener('change', () => { currentPage = 1; renderList(); });
+        sortBy?.addEventListener('change', () => { currentPage = 1; renderList(); });
+
+        // Renderowanie statycznego dema
+        function renderNews(){
+            const sort = newsSort?.value === 'old';
+            const sorted = [...NEWS].sort((a,b) => (sort ? new Date(a.date) - new Date(b.date) : new Date(b.date) - new Date(a.date)));
+            qs('#newsList').innerHTML = sorted.map(n => `
+                <div style="border-bottom:1px solid rgba(255,255,255,0.04);padding:10px 0;">
+                    <h4 style="margin:0 0 4px 0">${escapeHtml(n.title)} <small class="muted" style="font-weight:400;font-size:12px;">(${new Date(n.date).toLocaleDateString('pl-PL')})</small></h4>
+                    <p class="muted" style="margin:0">${escapeHtml(truncate(n.body, 120))}</p>
+                </div>
+            `).join('');
+        }
+        newsSort?.addEventListener('change', renderNews);
+
+        function renderEvents(){
+            qs('#eventsList').innerHTML = EVENTS.map(e => `
+                <div style="border-bottom:1px solid rgba(255,255,255,0.04);padding:10px 0;">
+                    <h4 style="margin:0 0 4px 0">${escapeHtml(e.title)} <small class="muted" style="font-weight:400;font-size:12px;">(${new Date(e.date).toLocaleString('pl-PL')})</small></h4>
+                    <p class="muted" style="margin:0">${escapeHtml(truncate(e.desc, 120))}</p>
+                </div>
+            `).join('');
+        }
+        function renderStaff(){
+            qs('#staffList').innerHTML = STAFF.map(s => `
+                <div style="display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.04);padding:8px 0;">
+                    <strong>${escapeHtml(s.name)}</strong>
+                    <span class="muted">${escapeHtml(s.role)}</span>
+                </div>
+            `).join('');
+            qs('#staffListSmall').innerHTML = STAFF.map(s => `
+                <div style="display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.04);padding:4px 0;">
+                    <strong class="muted">${escapeHtml(s.role)}</strong>
+                    <span style="color:var(--text)">${escapeHtml(s.name)}</span>
+                </div>
+            `).join('');
+        }
+        function renderFactions(){
+            qs('#factionsList').innerHTML = FACTIONS.map(f => `
+                <div class="card" style="margin-bottom:12px;padding:12px;background:var(--glass);border:1px solid rgba(255,255,255,0.02)">
+                    <h4 style="margin:0 0 4px 0;color:var(--text)">${escapeHtml(f.name)}</h4>
+                    <p class="muted" style="margin:0">${escapeHtml(f.summary)}</p>
+                    <button class="btn alt small" style="margin-top:8px" data-tab-open="apply" data-prefill="${escapeHtml(f.name)}">Zgłoś się do frakcji</button>
+                </div>
+            `).join('');
+        }
+
+        // Import/Export
+        exportBtn?.addEventListener('click', ()=>{
+            const db = loadDB();
+            const json = JSON.stringify(db, null, 2);
+            const blob = new Blob([json], {type:'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'project_radom_rp_characters.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Eksport danych do JSON ukończony.');
+        });
+        exportCsv?.addEventListener('click', ()=>{
+            const db = loadDB();
+            if(db.length === 0) return showToast('Brak danych do eksportu.');
+            
+            const headers = Object.keys(db[0]);
+            const csv = [
+                headers.join(';'),
+                ...db.map(row => headers.map(h => JSON.stringify(row[h]||'')).join(';'))
+            ].join('\n');
+
+            const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'project_radom_rp_characters.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Eksport danych do CSV ukończony.');
+        });
+        importBtn?.addEventListener('click', ()=> importFile.click());
+        importFile?.addEventListener('change', (e)=>{
+            const file = e.target.files[0];
+            if(!file) return;
+
+            const r = new FileReader();
+            r.onload = (e) => {
+                try{
+                    const imported = JSON.parse(e.target.result);
+                    if(!Array.isArray(imported) || imported.some(i => !i.id)) throw new Error('Nieprawidłowy format danych.');
+                    saveDB(imported);
+                    renderList();
+                    showToast('Import danych ukończony. Baza przeładowana.');
+                }catch(err){
+                    showToast('Błąd importu: Nieprawidłowy plik JSON lub format danych.');
+                }
+                importFile.value = '';
+            };
+            r.readAsText(file);
+        });
+
+        clearDB?.addEventListener('click', ()=>{
+            if(confirm('Czy na pewno chcesz usunąć WSZYSTKIE zgłoszenia? Ta operacja jest nieodwracalna. Zrób eksport na wszelki wypadek!')){
+                localStorage.removeItem(STORAGE_KEY);
+                renderList();
+                showToast('Baza danych wyczyszczona!');
+            }
+        });
+
+        // Shortcuts
+        shortcutsBtn?.addEventListener('click', ()=> {
+            openModal(`
+                <h3>Skróty klawiaturowe</h3>
+                <p class="muted">Ułatwienia w nawigacji po panelu.</p>
+                <hr>
+                <table style="width:100%;text-align:left;">
+                    <thead><tr><th style="padding:4px 0">Skrót</th><th style="padding:4px 0">Akcja</th></tr></thead>
+                    <tbody>
+                        <tr><td style="padding:4px 0"><strong>n</strong></td><td style="padding:4px 0">Nowe zgłoszenie (przejście do "Zgłoszenie")</td></tr>
+                        <tr><td style="padding:4px 0"><strong>/</strong></td><td style="padding:4px 0">Ustawienie kursora w polu wyszukiwania</td></tr>
+                        <tr><td style="padding:4px 0"><strong>Esc</strong></td><td style="padding:4px 0">Zamknięcie otwartego okna (Modal)</td></tr>
+                    </tbody>
+                </table>
+            `);
+        });
+
+        document.addEventListener('keydown', (e)=>{
+            if(e.key === 'Escape') closeModalFn();
+            if(e.key === 'n' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)){
+                e.preventDefault();
+                showTab('apply');
+                setTimeout(()=> qs('#char_name')?.focus(), 80);
+            }
+            if(e.key === '/' && qs('#search') && document.activeElement !== qs('#search')){
+                e.preventDefault();
+                showTab('characters');
+                setTimeout(()=> qs('#search').focus(), 100);
+            }
+        });
+
+        // Form submit / preview
+        applyForm?.addEventListener('submit', async (e)=>{
+            e.preventDefault();
+            const formData = new FormData(applyForm);
+            const entry = {};
+            formData.forEach((v,k)=> entry[k] = v);
+            // handle file
+            const file = avatarFile?.files?.[0];
+            if(file){
+                entry.avatar = await new Promise(res=>{
+                    const r = new FileReader();
+                    r.onload = ()=> res(r.result);
+                    r.readAsDataURL(file);
+                });
+            } else {
+                entry.avatar = null;
+            }
+            entry.id = uid();
+            entry.created = new Date().toISOString();
+
+            const db = loadDB();
+            db.unshift(entry);
+            saveDB(db);
+            showToast('Zgłoszenie zapisane lokalnie.');
+            applyForm.reset();
+            renderList();
+            showTab('characters');
+        });
+
+        previewBtn?.addEventListener('click', ()=>{
+            const formData = new FormData(applyForm || document.createElement('form'));
+            const tmp = {};
+            formData.forEach((v,k)=> tmp[k] = v);
+            tmp.created = new Date().toISOString();
+            openModal(renderPreviewHtml(tmp, true, false));
+        });
+
+        // Initial render of data lists
+        renderStaff();
+        renderFactions();
+        renderNews();
+        renderEvents();
+        renderList();
+
+    })();
+    </script>
